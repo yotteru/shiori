@@ -373,3 +373,4 @@ button.cell { padding: 0; background-color: transparent; cursor: pointer; }
 .cal-handle.out-top i { margin-bottom: -6px; }
 .cal-handle.out-bottom { align-items: flex-start; }
 .cal-handle.out-bottom i { margin-top: 0; }
+.app-version { text-align: center; margin: 8px 0 0; font-variant-numeric: tabular-nums; }
