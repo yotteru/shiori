@@ -34,9 +34,24 @@ export function App() {
 
   useEffect(() => {
     if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => data.subscription.unsubscribe();
+    const sb = supabase;
+    sb.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
+    // 開いたとき・戻ってきたときに、ログインの情報がまだあるか確かめる。
+    // ほかの端末でログアウトされるなどして裏で切れていたら、ログインしたままに見せずログイン画面を出す（2026-11-28）
+    const recheck = () => {
+      if (document.visibilityState !== 'visible') return;
+      void sb.auth.getSession().then(({ data: d }) => {
+        if (!d.session) setSession(null);
+      });
+    };
+    document.addEventListener('visibilitychange', recheck);
+    window.addEventListener('focus', recheck);
+    return () => {
+      data.subscription.unsubscribe();
+      document.removeEventListener('visibilitychange', recheck);
+      window.removeEventListener('focus', recheck);
+    };
   }, []);
 
   // 入力欄の不具合調査（ホーム画面・Safari のタブのどちらでも開ける）

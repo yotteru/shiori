@@ -26,7 +26,9 @@ describe('ログインのパスワードを変える（2026-11-28）', () => {
 
   it('失敗は理由に合わせて伝える', async () => {
     expect(await changePassword(client({ code: 'same_password' }), 'newpass12')).toMatchObject({ ok: false, message: expect.stringMatching(/同じ/) });
-    expect(await changePassword(client({ code: 'reauthentication_needed' }), 'newpass12')).toMatchObject({ ok: false, message: expect.stringMatching(/ログインし直/) });
+    expect(await changePassword(client({ code: 'reauthentication_needed' }), 'newpass12')).toMatchObject({ ok: false, relogin: true, message: expect.stringMatching(/ログインし直/) });
+    // この端末のログインが切れていた（ほかの端末でログアウトしたときなど）→ ログインし直すボタンを出す
+    expect(await changePassword(client({ name: 'AuthSessionMissingError' } as { code?: string }), 'newpass12')).toMatchObject({ ok: false, relogin: true });
     // 想定していない理由は、サーバーが返したものをそのまま添える
     const other = await changePassword(client({ code: 'validation_failed', message: 'Password should contain uppercase', status: 422 } as { code?: string }), 'newpass12');
     expect(other).toEqual({ ok: false, message: '変えられませんでした。（理由：validation_failed / 422 / Password should contain uppercase）' });
