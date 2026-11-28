@@ -5,11 +5,10 @@ import { supabase } from '../lib/supabase';
 // ログインのパスワードを変える画面（2026-11-28）。
 // iPad のホーム画面アプリでは、文字欄とパスワード欄が同じ画面にあると入力欄をタップした瞬間に落ちる（Login.tsx と同じ事情）。
 // そのため設定の中には置かず、この画面だけに切り替える。1画面にパスワード欄は1つだけ・form は使わない
-type Step = 'current' | 'next' | 'again' | 'done';
+type Step = 'next' | 'again' | 'done';
 
 export function PasswordChange({ onClose }: { onClose: () => void }) {
-  const [step, setStep] = useState<Step>('current');
-  const [current, setCurrent] = useState('');
+  const [step, setStep] = useState<Step>('next');
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
   const [error, setError] = useState('');
@@ -17,10 +16,8 @@ export function PasswordChange({ onClose }: { onClose: () => void }) {
 
   const go = async () => {
     setError('');
-    if (step === 'current') {
-      if (current) setStep('next');
-    } else if (step === 'next') {
-      const msg = checkNewPassword(next, current);
+    if (step === 'next') {
+      const msg = checkNewPassword(next);
       if (msg) setError(msg);
       else setStep('again');
     } else if (step === 'again') {
@@ -32,25 +29,18 @@ export function PasswordChange({ onClose }: { onClose: () => void }) {
       }
       if (!supabase || busy) return;
       setBusy(true);
-      const r = await changePassword(supabase as unknown as AuthClient, current, next);
+      const r = await changePassword(supabase as unknown as AuthClient, next);
       setBusy(false);
       if (r.ok) {
         setStep('done');
-        setCurrent('');
         setNext('');
         setAgain('');
         return;
       }
-      // どこから入れ直すかを、失敗した段階に合わせる
       setError(r.message);
+      setNext('');
       setAgain('');
-      if (r.step === 'current') {
-        setCurrent('');
-        setStep('current');
-      } else {
-        setNext('');
-        setStep('next');
-      }
+      setStep('next');
     }
   };
 
@@ -59,18 +49,16 @@ export function PasswordChange({ onClose }: { onClose: () => void }) {
   };
 
   const field =
-    step === 'current'
-      ? { label: 'いまのパスワード', value: current, set: setCurrent, note: '本人確認のために入れてください。' }
-      : step === 'next'
-        ? { label: '新しいパスワード', value: next, set: setNext, note: `${MIN_PASSWORD_LENGTH}文字以上。` }
-        : { label: '新しいパスワード（もう一度）', value: again, set: setAgain, note: '打ち間違いがないか確かめます。' };
-  const n = step === 'current' ? 1 : step === 'next' ? 2 : 3;
+    step === 'next'
+      ? { label: '新しいパスワード', value: next, set: setNext, note: `${MIN_PASSWORD_LENGTH}文字以上。` }
+      : { label: '新しいパスワード（もう一度）', value: again, set: setAgain, note: '打ち間違いがないか確かめます。' };
+  const n = step === 'next' ? 1 : 2;
 
   return (
     <>
       <div className="head">
         <h1 className="title">パスワードを変える</h1>
-        {step !== 'done' && <span className="sub">{n} / 3</span>}
+        {step !== 'done' && <span className="sub">{n} / 2</span>}
       </div>
       {step === 'done' ? (
         <div className="card">
