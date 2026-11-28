@@ -15,8 +15,14 @@ export function checkConfirm(next: string, again: string): string | null {
 
 export interface AuthClient {
   auth: {
-    updateUser(p: { password: string }): Promise<{ error: { code?: string; message?: string } | null }>;
+    updateUser(p: { password: string }): Promise<{ error: { code?: string; message?: string; name?: string; status?: number } | null }>;
   };
+}
+
+/** サーバーが返した理由を、画面の末尾に小さく添える形にする（原因を確かめられるように。2026-11-28） */
+export function reasonOf(error: { code?: string; message?: string; name?: string; status?: number }): string {
+  const parts = [error.code || error.name, error.status ? String(error.status) : '', error.message].filter(Boolean);
+  return parts.length ? `（理由：${parts.join(' / ')}）` : '';
 }
 
 export type ChangeResult = { ok: true } | { ok: false; message: string };
@@ -29,10 +35,12 @@ export async function changePassword(client: AuthClient, next: string): Promise<
     if (error.code === 'same_password') return { ok: false, message: 'いまと同じパスワードです。別のものにしてください。' };
     if (error.code === 'weak_password') return { ok: false, message: 'このパスワードは弱すぎるようです。もっと長くするか、数字や記号を混ぜてください。' };
     // Supabase の「パスワード変更には最近のログインが必要」の設定がオンのとき
-    if (error.code === 'reauthentication_needed')
+    if (error.code === 'reauthentication_needed' || /reauthenticat/i.test(error.message ?? ''))
       return { ok: false, message: 'しばらくログインし直していないため変えられませんでした。いったんログアウトしてログインし直してから、もう一度試してください。' };
-    return { ok: false, message: '変えられませんでした。電波を確かめて、もう一度試してください。' };
-  } catch {
-    return { ok: false, message: '通信できませんでした。電波を確かめて、もう一度試してください。' };
+    if (error.name === 'AuthSessionMissingError' || error.code === 'session_not_found')
+      return { ok: false, message: `ログインの情報が見つかりませんでした。いったんログアウトしてログインし直してから、もう一度試してください。${reasonOf(error)}` };
+    return { ok: false, message: `変えられませんでした。${reasonOf(error)}` };
+  } catch (e) {
+    return { ok: false, message: `通信できませんでした。電波を確かめて、もう一度試してください。${e instanceof Error ? `（理由：${e.message}）` : ''}` };
   }
 }

@@ -84,7 +84,7 @@ export function PasswordChange({ onClose }: { onClose: () => void }) {
             <span className="small muted">{field.note}</span>
           </label>
           {error && (
-            <p className="error" role="alert">
+            <p className="error" role="alert" style={{ overflowWrap: 'anywhere' }}>
               {error}
             </p>
           )}
