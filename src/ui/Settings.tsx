@@ -6,6 +6,7 @@ import { jstTime, lifeDate } from '../lib/lifeDate';
 import { supabase } from '../lib/supabase';
 import { TimeSelect } from './common';
 import { PasswordChange } from './PasswordChange';
+import { BUILD, builtAtLabel, versionLabel } from '../lib/buildInfo';
 
 // 設定（§3.6）。バックアップ・書き出し・通知テストは後の段階で sections に差し込む
 export function Settings({ sections }: { sections?: ReactNode }) {
@@ -30,6 +31,11 @@ export function Settings({ sections }: { sections?: ReactNode }) {
       )}
       {/* 開発用の日時の上書きは、開発用のサーバー（npm run dev）で開いたときだけ出す（2026-11-09） */}
       {import.meta.env.DEV && <DebugNowCard />}
+      {/* いま開いているアプリのバージョンと日時（2026-11-28）。新しい版に入れ替わったかの確かめにも */}
+      <p className="small muted app-version">
+        バージョン {versionLabel(BUILD)}
+        {builtAtLabel(BUILD) && `・${builtAtLabel(BUILD)} 公開`}
+      </p>
     </>
   );
 }

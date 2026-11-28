@@ -3,11 +3,16 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// 設定の一番下に出すバージョン（2026-11-28）。GitHub Actions が渡す公開の通し番号とコミットを埋め込む（手元のビルドでは空 →「開発版」）
+declare const process: { env: Record<string, string | undefined> };
+const buildInfo = { run: process.env.GITHUB_RUN_NUMBER ?? '', sha: (process.env.GITHUB_SHA ?? '').slice(0, 7), builtAt: new Date().toISOString() };
+
 // GitHub Pages では https://yotteru.github.io/shiori/ で公開する
 const base = '/shiori/';
 
 export default defineConfig({
   base,
+  define: { __APP_BUILD__: JSON.stringify(buildInfo) },
   plugins: [
     react(),
     VitePWA({

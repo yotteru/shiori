@@ -78,6 +78,8 @@ v0 を iPhone・iPad で運用中。「5分だけ始める」（Web プッシュ
 - **iPad（iPadOS 27.2）のホーム画面アプリは、同じ画面に文字欄とパスワード欄が並ぶ／form の中にパスワード欄があると、入力欄をタップした瞬間に落ちる**。パスワード欄は単独の画面に置く（ログインは2段階、合言葉入力は別画面）。調査用に「入力欄のテスト」画面がログイン画面から開ける
 - 設定は「予定と表示／始め方／通知／データ」の4つにまとめた（2026-11-09）。開発用の「今の日時を指定する」は `npm run dev` のときだけ出る
 - 「今」は `clock.now()` から取る。例外：同期の比較と始めた記録（StartSession）の時刻は本物の時計（`realNowIso()`）
+- 設定の一番下にバージョン（公開の通し番号・コミット）と公開日時が出る。ホーム画面のアプリが新しい版に入れ替わったかは、ここで確かめられる（2026-11-28）
+- 手元で `npm run build` するときは、Supabase の値（`VITE_SUPABASE_URL`・`VITE_SUPABASE_ANON_KEY`）がないとログイン後の画面がまるごと省かれる。中身を確かめるときは仮の値を渡す
 - ページ全体のバウンスは `overscroll-behavior: none` で止めている（iPhone で端を越えてスクロールすると、固定の下のタブや見出しが一緒に引っ張られたため）
 - 確認は `npm test`（Vitest）、`npx tsc -b`、`npm run build`。開発サーバーは `/shiori/` の下で開く（`page.evaluate` で `import('/shiori/src/lib/db.ts')` してデータを入れられる。日時を上書きすると上に出る帯が見出しのボタンに重なるので、確認のときは帯を隠す）。SQL は `scripts/test-sql.sh`（ローカル Postgres 16 が必要）。画面は Playwright（iPhone 13 サイズ）で通しで動かす
 - 公開URL https://yotteru.github.io/shiori/（main へのマージで自動公開）
