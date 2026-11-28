@@ -24,7 +24,8 @@ export function Settings({ sections }: { sections?: ReactNode }) {
           <button className="btn" onClick={() => setChangingPassword(true)}>
             パスワードを変える
           </button>
-          <button className="btn" onClick={() => supabase?.auth.signOut()}>
+          {/* この端末だけログアウトする。既定（global）だと、もう一方の端末のログインも裏で切れてしまう（2026-11-28） */}
+          <button className="btn" onClick={() => supabase?.auth.signOut({ scope: 'local' })}>
             ログアウト
           </button>
         </div>

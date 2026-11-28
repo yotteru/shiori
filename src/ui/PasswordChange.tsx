@@ -13,6 +13,7 @@ export function PasswordChange({ onClose }: { onClose: () => void }) {
   const [again, setAgain] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [relogin, setRelogin] = useState(false);
 
   const go = async () => {
     setError('');
@@ -38,6 +39,7 @@ export function PasswordChange({ onClose }: { onClose: () => void }) {
         return;
       }
       setError(r.message);
+      setRelogin(!!r.relogin);
       setNext('');
       setAgain('');
       setStep('next');
@@ -87,6 +89,12 @@ export function PasswordChange({ onClose }: { onClose: () => void }) {
             <p className="error" role="alert" style={{ overflowWrap: 'anywhere' }}>
               {error}
             </p>
+          )}
+          {relogin && (
+            // この端末だけログアウトして、ログイン画面へ（ログインし直したら、またここから変えられる）
+            <button className="btn" type="button" onClick={() => void supabase?.auth.signOut({ scope: 'local' })}>
+              ログインし直す
+            </button>
           )}
           <button className="btn-primary" type="button" disabled={busy || !field.value} onClick={() => void go()}>
             {step === 'again' ? (busy ? '変えています…' : 'パスワードを変える') : '次へ'}
