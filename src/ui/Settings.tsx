@@ -5,9 +5,13 @@ import { saveDebugNow } from '../lib/db';
 import { jstTime, lifeDate } from '../lib/lifeDate';
 import { supabase } from '../lib/supabase';
 import { TimeSelect } from './common';
+import { PasswordChange } from './PasswordChange';
 
 // 設定（§3.6）。バックアップ・書き出し・通知テストは後の段階で sections に差し込む
 export function Settings({ sections }: { sections?: ReactNode }) {
+  // パスワードの変更は、ほかの入力欄のない画面に切り替えて行う（iPad で落ちないように）
+  const [changingPassword, setChangingPassword] = useState(false);
+  if (changingPassword) return <PasswordChange onClose={() => setChangingPassword(false)} />;
   return (
     <>
       <h1 className="title">設定</h1>
@@ -16,6 +20,9 @@ export function Settings({ sections }: { sections?: ReactNode }) {
         <div className="card">
           <span className="label">アカウント</span>
           <span className="sub">ログアウトしても、この端末のデータは消えません。</span>
+          <button className="btn" onClick={() => setChangingPassword(true)}>
+            パスワードを変える
+          </button>
           <button className="btn" onClick={() => supabase?.auth.signOut()}>
             ログアウト
           </button>
