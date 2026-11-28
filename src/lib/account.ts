@@ -44,3 +44,22 @@ export async function changePassword(client: AuthClient, next: string): Promise<
     return { ok: false, message: `通信できませんでした。電波を確かめて、もう一度試してください。${e instanceof Error ? `（理由：${e.message}）` : ''}` };
   }
 }
+
+export interface ResetClient {
+  auth: {
+    resetPasswordForEmail(email: string, options: { redirectTo: string }): Promise<{ error: { code?: string; message?: string; name?: string; status?: number } | null }>;
+  };
+}
+
+/** パスワードを決め直すメールを送る（ログイン画面の「パスワードを忘れたとき」。2026-11-28） */
+export async function sendResetMail(client: ResetClient, email: string, redirectTo: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    const { error } = await client.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+    if (!error) return { ok: true };
+    if (error.code === 'over_email_send_rate_limit' || error.status === 429)
+      return { ok: false, message: `メールを送れる回数の上限に達しました。しばらく（1時間ほど）待ってから試してください。${reasonOf(error)}` };
+    return { ok: false, message: `メールを送れませんでした。${reasonOf(error)}` };
+  } catch (e) {
+    return { ok: false, message: `通信できませんでした。電波を確かめて、もう一度試してください。${e instanceof Error ? `（理由：${e.message}）` : ''}` };
+  }
+}

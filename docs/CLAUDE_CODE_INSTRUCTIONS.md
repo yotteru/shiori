@@ -296,6 +296,7 @@ interface Draft { key: string; value: string; updatedAt: string } // 入力途�
 - **始め方**：「5分だけ始める」で集中モードをオン（ショートカット）、「ここまで」の理由の候補
 - **通知**（1枚）：この端末で受け取る（登録とテスト：1分後）、予定の開始時刻（§5.4c）、日曜の知らせ（§3.0f）、23時の LINE（説明とテスト送信。§5.3）
 - **データ**：iPhone と iPad の同期（§4.3）、自動バックアップの合言葉（§4.1）、Googleドライブへ書き出す / ファイルから読み込む（§4.2）、パスワードを変える（2026-11-28）、ログアウト
+- パスワードを忘れたとき（2026-11-28）：ログイン画面の1画面目（メールアドレス）に「パスワードを忘れたとき」→ `resetPasswordForEmail(email, { redirectTo: 公開URL })`（`sendResetMail`）。メールのリンクは Safari で開くので、`App` はホーム画面判定より先に、リンクから開いたか（`openedForRecovery`：クライアントを作る前に URL の `type=recovery` を見る。または `PASSWORD_RECOVERY`）を見て、`PasswordChange` の recovery 版を出す。決めたら Safari 側はログアウトし、ホーム画面のしおりで入り直してもらう。Supabase の URL Configuration（Site URL・Redirect URLs）に公開URLが必要（README 11）
 - ログインの切れ（2026-11-28）：ログアウトは `signOut({ scope: 'local' })`（既定の global だと、もう一方の端末のログインも裏で切れ、その端末はログインしたままに見えて同期やパスワード変更が `AuthSessionMissingError` で失敗していた）。`App` は開いたとき・戻ってきたとき（visibilitychange・focus）に `getSession()` で確かめ、なければログイン画面を出す。パスワード変更でこのエラーが出たら「ログインし直す」ボタン
 - バージョンの表示（2026-11-28、`src/lib/buildInfo.ts`）：設定の一番下に「バージョン 第39版（d21d6d5）・2026-11-29 00:36 公開」。`vite.config.ts` の `define` で `__APP_BUILD__`（GitHub Actions の `GITHUB_RUN_NUMBER`・`GITHUB_SHA` とビルド時刻）を埋め込む。手元のビルドは「開発版」
 - パスワードを変える（`src/lib/account.ts`・`src/ui/PasswordChange.tsx`）：新しいパスワード（8文字以上）→ もう一度、の2画面で `updateUser({ password })`。いまのパスワードの確認はしない（本人の希望）。Supabase の「最近のログインが必要」の設定でエラー（`reauthentication_needed`）になったら、ログインし直してから試すよう伝える。iPad で文字欄とパスワード欄が同じ画面にあると落ちるので、設定の中には置かず、パスワード欄1つだけの画面に切り替える（form は使わない）。同期の合言葉とは別物

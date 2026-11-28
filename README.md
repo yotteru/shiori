@@ -145,6 +145,18 @@ SQL Editor で [supabase/migrations/0007_start_reminders.sql](supabase/migration
 
 確かめ方：今日のカレンダーで、数分後の時刻に行き先を置き、画面を消して待つ。
 
+### 11. パスワードを忘れたとき（メールで決め直す）
+
+ログイン画面でメールアドレスを入れて「パスワードを忘れたとき」を押すと、決め直すリンクがメールで届きます。リンクを開くと Safari で「新しいパスワードを決める」画面が出ます。決めたら Safari は閉じ、ホーム画面の「しおり」に新しいパスワードで入ります。データは端末の中に残ります。
+
+リンクの戻り先を Supabase に登録しておく（1回だけ）：
+
+1. Supabase ダッシュボード → **Authentication** → **URL Configuration**
+2. **Site URL** を `https://yotteru.github.io/shiori/` にする
+3. **Redirect URLs** の **Add URL** で `https://yotteru.github.io/shiori/` を足して保存
+
+ここが初期値（`http://localhost:3000`）のままだと、メールのリンクを開いても画面が出ません。メールは Supabase の標準の送信を使うので、1時間に送れる回数に上限があります。
+
 ## 使い方の要点
 
 - **1日の区切りは朝4時**。夜0:30に組んだ計画も「翌朝のしおり」になります
