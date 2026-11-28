@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changePassword, checkConfirm, checkNewPassword, type AuthClient } from './account';
+import { changePassword, checkConfirm, checkNewPassword, sendResetMail, type AuthClient } from './account';
 
 const client = (updateError: { code?: string } | null, calls: string[] = []): AuthClient => ({
   auth: {
@@ -32,5 +32,22 @@ describe('ログインのパスワードを変える（2026-11-28）', () => {
     // 想定していない理由は、サーバーが返したものをそのまま添える
     const other = await changePassword(client({ code: 'validation_failed', message: 'Password should contain uppercase', status: 422 } as { code?: string }), 'newpass12');
     expect(other).toEqual({ ok: false, message: '変えられませんでした。（理由：validation_failed / 422 / Password should contain uppercase）' });
+  });
+});
+
+describe('パスワードを決め直すメール（2026-11-28）', () => {
+  it('入れたメールアドレスに、戻り先つきで送る。上限のときはそう伝える', async () => {
+    const calls: string[] = [];
+    const c = (error: { code?: string; status?: number } | null) => ({
+      auth: {
+        resetPasswordForEmail: async (email: string, o: { redirectTo: string }) => {
+          calls.push(`${email}->${o.redirectTo}`);
+          return { error };
+        },
+      },
+    });
+    expect(await sendResetMail(c(null), ' me@example.com ', 'https://yotteru.github.io/shiori/')).toEqual({ ok: true });
+    expect(calls).toEqual(['me@example.com->https://yotteru.github.io/shiori/']);
+    expect(await sendResetMail(c({ code: 'over_email_send_rate_limit', status: 429 }), 'me@example.com', 'x')).toMatchObject({ ok: false, message: expect.stringMatching(/上限/) });
   });
 });

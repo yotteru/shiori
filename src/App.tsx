@@ -4,7 +4,8 @@ import { useLive, useNow } from './hooks';
 import { isDebugNowActive } from './lib/clock';
 import { getMeta, loadClockOverride } from './lib/db';
 import { isStandalone } from './lib/standalone';
-import { supabase } from './lib/supabase';
+import { openedForRecovery, supabase } from './lib/supabase';
+import { PasswordChange } from './ui/PasswordChange';
 import { BackupSettings, ExportSettings } from './ui/Backup';
 import { InputTest, isInputTestOpen } from './ui/InputTest';
 import { ConfigMissing, InstallGuide } from './ui/InstallGuide';
@@ -27,6 +28,8 @@ const DEV = import.meta.env.DEV;
 export function App() {
   const [booted, setBooted] = useState(false);
   const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null);
+  // パスワードを決め直すメールのリンクから開いたとき（Safari で開く）。リンクで一時的にログインした状態になる
+  const [recovery, setRecovery] = useState(openedForRecovery);
 
   useEffect(() => {
     loadClockOverride().finally(() => setBooted(true));
@@ -36,7 +39,10 @@ export function App() {
     if (!supabase) return;
     const sb = supabase;
     sb.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = sb.auth.onAuthStateChange((e, s) => {
+      setSession(s);
+      if (e === 'PASSWORD_RECOVERY') setRecovery(true);
+    });
     // 開いたとき・戻ってきたときに、ログインの情報がまだあるか確かめる。
     // ほかの端末でログアウトされるなどして裏で切れていたら、ログインしたままに見せずログイン画面を出す（2026-11-28）
     const recheck = () => {
@@ -56,6 +62,17 @@ export function App() {
 
   // 入力欄の不具合調査（ホーム画面・Safari のタブのどちらでも開ける）
   if (isInputTestOpen()) return <InputTest />;
+  if (recovery && supabase)
+    return session === undefined ? null : session ? (
+      <main className="screen">
+        <PasswordChange recovery onClose={() => setRecovery(false)} />
+      </main>
+    ) : (
+      <main className="screen">
+        <h1 className="title">リンクが使えませんでした</h1>
+        <p className="sub">リンクの期限が切れたか、すでに使われています。ホーム画面の「しおり」のログイン画面から、もう一度「パスワードを忘れたとき」を押してください。</p>
+      </main>
+    );
   if (!DEV && !isStandalone()) return <InstallGuide />;
   if (!booted || session === undefined) return null;
   if (!supabase && !DEV) return <ConfigMissing />;

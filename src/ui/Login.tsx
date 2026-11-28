@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { sendResetMail } from '../lib/account';
+import { recoveryRedirectUrl, supabase } from '../lib/supabase';
 import { InputTestLink } from './InputTest';
 
 // ログイン（新規登録ボタンは置かない。§3.1）
@@ -16,6 +17,21 @@ export function Login() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [resetMsg, setResetMsg] = useState('');
+
+  // パスワードを忘れたとき（2026-11-28）：入れたメールアドレスに、決め直すリンクを送る
+  const forgot = async () => {
+    if (!supabase || busy || !email.trim()) return;
+    setBusy(true);
+    setResetMsg('');
+    const r = await sendResetMail(supabase, email, recoveryRedirectUrl());
+    setBusy(false);
+    setResetMsg(
+      r.ok
+        ? `${email.trim()} にメールを送りました。メールのリンクを開くと Safari で新しいパスワードを決める画面が出ます。決めたら、ここに戻って新しいパスワードで入ってください。`
+        : r.message,
+    );
+  };
 
   const next = () => {
     if (!email.trim()) return;
@@ -62,6 +78,10 @@ export function Login() {
           <button className="btn-primary" type="button" disabled={!email.trim()} onClick={next}>
             次へ
           </button>
+          <button className="btn-ghost" type="button" disabled={busy || !email.trim()} onClick={() => void forgot()}>
+            {busy ? '送っています…' : 'パスワードを忘れたとき'}
+          </button>
+          {resetMsg && <p className="small muted" role="status" style={{ overflowWrap: 'anywhere' }}>{resetMsg}</p>}
         </div>
       ) : (
         <div key="password" className="card" onKeyDown={onEnter(() => void submit())}>

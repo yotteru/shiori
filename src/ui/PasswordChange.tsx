@@ -7,7 +7,11 @@ import { supabase } from '../lib/supabase';
 // そのため設定の中には置かず、この画面だけに切り替える。1画面にパスワード欄は1つだけ・form は使わない
 type Step = 'next' | 'again' | 'done';
 
-export function PasswordChange({ onClose }: { onClose: () => void }) {
+/**
+ * recovery：パスワードを決め直すメールのリンクから Safari で開いたとき（2026-11-28）。
+ * 決め直したら Safari 側のログインは切り、ホーム画面のしおりで新しいパスワードでログインしてもらう
+ */
+export function PasswordChange({ onClose, recovery = false }: { onClose: () => void; recovery?: boolean }) {
   const [step, setStep] = useState<Step>('next');
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
@@ -33,6 +37,7 @@ export function PasswordChange({ onClose }: { onClose: () => void }) {
       const r = await changePassword(supabase as unknown as AuthClient, next);
       setBusy(false);
       if (r.ok) {
+        if (recovery) void supabase.auth.signOut({ scope: 'local' });
         setStep('done');
         setNext('');
         setAgain('');
@@ -59,16 +64,22 @@ export function PasswordChange({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="head">
-        <h1 className="title">パスワードを変える</h1>
+        <h1 className="title">{recovery ? '新しいパスワードを決める' : 'パスワードを変える'}</h1>
         {step !== 'done' && <span className="sub">{n} / 2</span>}
       </div>
       {step === 'done' ? (
         <div className="card">
-          <span className="label">パスワードを変えました</span>
-          <span className="sub">この端末はこのまま使えます。ほかの端末もログインしたままで、次にログインするときから新しいパスワードを使います。同期の合言葉は変わっていません。</span>
-          <button className="btn-primary" type="button" onClick={onClose}>
-            設定に戻る
-          </button>
+          <span className="label">{recovery ? '新しいパスワードにしました' : 'パスワードを変えました'}</span>
+          <span className="sub">
+            {recovery
+              ? 'この画面（Safari）は閉じて、ホーム画面の「しおり」を開き、新しいパスワードでログインしてください。データは端末の中に残っています。同期の合言葉は変わっていません。'
+              : 'この端末はこのまま使えます。ほかの端末もログインしたままで、次にログインするときから新しいパスワードを使います。同期の合言葉は変わっていません。'}
+          </span>
+          {!recovery && (
+            <button className="btn-primary" type="button" onClick={onClose}>
+              設定に戻る
+            </button>
+          )}
         </div>
       ) : (
         <div key={step} className="card" onKeyDown={onEnter}>
@@ -90,7 +101,7 @@ export function PasswordChange({ onClose }: { onClose: () => void }) {
               {error}
             </p>
           )}
-          {relogin && (
+          {relogin && !recovery && (
             // この端末だけログアウトして、ログイン画面へ（ログインし直したら、またここから変えられる）
             <button className="btn" type="button" onClick={() => void supabase?.auth.signOut({ scope: 'local' })}>
               ログインし直す
@@ -99,9 +110,11 @@ export function PasswordChange({ onClose }: { onClose: () => void }) {
           <button className="btn-primary" type="button" disabled={busy || !field.value} onClick={() => void go()}>
             {step === 'again' ? (busy ? '変えています…' : 'パスワードを変える') : '次へ'}
           </button>
-          <button className="btn-ghost" type="button" onClick={onClose}>
-            やめる
-          </button>
+          {!recovery && (
+            <button className="btn-ghost" type="button" onClick={onClose}>
+              やめる
+            </button>
+          )}
         </div>
       )}
       <span className="small muted">同期の合言葉（暗号化に使うもの）とは別です。ここで変えても、データや合言葉には影響しません。</span>
