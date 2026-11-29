@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { sendResetMail } from '../lib/account';
+import { reasonOf, sendResetMail } from '../lib/account';
 import { recoveryRedirectUrl, supabase } from '../lib/supabase';
 import { InputTestLink } from './InputTest';
 
@@ -45,7 +45,19 @@ export function Login() {
     setError('');
     const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (err) setError('ログインできませんでした。メールアドレスとパスワードを確かめてください。');
+    // 失敗の理由も添える（原因を確かめられるように。2026-11-29）
+    if (err) {
+      const e = err as { code?: string; name?: string; status?: number; message?: string };
+      const head =
+        e.code === 'invalid_credentials'
+          ? 'メールアドレスかパスワードが違うようです。'
+          : e.code === 'email_not_confirmed'
+            ? 'メールアドレスの確認が済んでいないようです。'
+            : e.status === 429
+              ? '試す回数が多すぎたようです。しばらく待ってから試してください。'
+              : 'ログインできませんでした。';
+      setError(`${head}${reasonOf(e)}`);
+    }
   };
 
   const onEnter = (fn: () => void) => (e: React.KeyboardEvent) => {
@@ -99,7 +111,7 @@ export function Login() {
             />
           </label>
           {error && (
-            <p className="error" role="alert">
+            <p className="error" role="alert" style={{ overflowWrap: 'anywhere' }}>
               {error}
             </p>
           )}
